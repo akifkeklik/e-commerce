@@ -5,10 +5,10 @@
 **A Next.js storefront on a Spring Boot API: catalogue, cart, discount codes, orders with row-locked stock,
 payments with refunds and moderated reviews — designed and tested as one product.**
 
-**Live storefront:** _deploying to Vercel_ · **[API docs (Swagger UI)](https://ecommerce-backend-api-rxk3.onrender.com/swagger-ui.html)**
+**[Live API docs (Swagger UI)](https://ecommerce-backend-api-rxk3.onrender.com/swagger-ui.html)** · live storefront on Vercel: coming with the first deploy
 
-[![Backend CI](https://github.com/akifkeklik/ecommerce-platform/actions/workflows/backend.yml/badge.svg)](https://github.com/akifkeklik/ecommerce-platform/actions/workflows/backend.yml)
-[![Frontend CI](https://github.com/akifkeklik/ecommerce-platform/actions/workflows/frontend.yml/badge.svg)](https://github.com/akifkeklik/ecommerce-platform/actions/workflows/frontend.yml)
+[![Backend CI](https://github.com/akifkeklik/ecommerce-backend/actions/workflows/backend.yml/badge.svg)](https://github.com/akifkeklik/ecommerce-backend/actions/workflows/backend.yml)
+[![Frontend CI](https://github.com/akifkeklik/ecommerce-backend/actions/workflows/frontend.yml/badge.svg)](https://github.com/akifkeklik/ecommerce-backend/actions/workflows/frontend.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 ![Next.js](https://img.shields.io/badge/Next.js-16-000000?logo=nextdotjs&logoColor=white)
 ![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178C6?logo=typescript&logoColor=white)

@@ -3,7 +3,7 @@ export const site = {
   tagline: "Considered goods for everyday life",
   description:
     "Mercato is a full-stack demo store: a Next.js storefront on a Spring Boot API with JWT auth, row-locked stock, discount codes, payments with refunds and moderated reviews.",
-  repoUrl: "https://github.com/akifkeklik/ecommerce-platform",
+  repoUrl: "https://github.com/akifkeklik/ecommerce-backend",
   apiDocsUrl: "https://ecommerce-backend-api-rxk3.onrender.com/swagger-ui.html",
   demo: { username: "demo", password: "Demo1234!" },
   discountCodes: [
