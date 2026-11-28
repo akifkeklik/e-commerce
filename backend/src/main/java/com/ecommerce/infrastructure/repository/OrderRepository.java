@@ -29,6 +29,13 @@ public interface OrderRepository extends JpaRepository<Order, UUID> {
     @Query("SELECT o FROM Order o WHERE o.id = :id")
     Optional<Order> findByIdForUpdate(@Param("id") UUID id);
 
+    Optional<Order> findByUserIdAndIdempotencyKey(UUID userId, String idempotencyKey);
+
+    /** Oldest unpaid orders first, ids only: each one is then locked and rechecked on its own. */
+    @Query("SELECT o.id FROM Order o WHERE o.status = com.ecommerce.domain.order.OrderStatus.PENDING"
+            + " AND o.createdAt < :before ORDER BY o.createdAt")
+    List<UUID> findUnpaidIdsCreatedBefore(@Param("before") LocalDateTime before, Pageable pageable);
+
     Page<Order> findByUserId(UUID userId, Pageable pageable);
 
     Page<Order> findByStatus(OrderStatus status, Pageable pageable);

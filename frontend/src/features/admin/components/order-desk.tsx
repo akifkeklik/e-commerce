@@ -7,11 +7,19 @@ import { toast } from "sonner";
 import { OrderStatusBadge } from "@/features/orders/components/order-status-badge";
 import { useOrderByNumber, useUpdateOrderStatus } from "@/features/orders/hooks";
 import { errorMessage } from "@/shared/api/errors";
-import { ORDER_STATUSES, type OrderStatus } from "@/shared/api/types";
+import type { OrderStatus } from "@/shared/api/types";
 import { formatDate, formatMoney, humanize, pluralize } from "@/shared/lib/format";
 import { Button } from "@/shared/ui/button";
 import { Input, Select } from "@/shared/ui/form";
 import { Card } from "@/shared/ui/primitives";
+
+/** Mirrors the transitions the API accepts (Order.startProcessing, ship, markOutForDelivery, deliver). */
+const NEXT_STATUSES: Record<string, OrderStatus[]> = {
+  CONFIRMED: ["PROCESSING"],
+  PROCESSING: ["SHIPPED"],
+  SHIPPED: ["OUT_FOR_DELIVERY", "DELIVERED"],
+  OUT_FOR_DELIVERY: ["DELIVERED"],
+};
 
 /** Look an order up by its number and move it through fulfilment. */
 export function OrderDesk() {
@@ -19,7 +27,9 @@ export function OrderDesk() {
   const [orderNumber, setOrderNumber] = useState<string | null>(null);
   const order = useOrderByNumber(orderNumber);
   const updateStatus = useUpdateOrderStatus();
-  const [status, setStatus] = useState<OrderStatus>("PROCESSING");
+  const [chosen, setStatus] = useState<OrderStatus | null>(null);
+  const options = NEXT_STATUSES[order.data?.status ?? ""] ?? [];
+  const status = chosen && options.includes(chosen) ? chosen : options[0];
 
   function onSearch(event: FormEvent) {
     event.preventDefault();
@@ -62,12 +72,15 @@ export function OrderDesk() {
           <p className="mt-3 text-sm text-muted">
             Payment: {order.data.payment ? humanize(order.data.payment.status) : "none yet"}
           </p>
-          <div className="mt-6 flex flex-wrap items-center gap-3 border-t pt-6">
+          {options.length === 0 && (
+            <p className="mt-6 border-t pt-6 text-sm text-muted">No further fulfilment step for this order.</p>
+          )}
+          <div className={options.length === 0 ? "hidden" : "mt-6 flex flex-wrap items-center gap-3 border-t pt-6"}>
             <label htmlFor="order-status" className="text-sm font-medium">
               Move to
             </label>
             <Select id="order-status" value={status} onChange={(e) => setStatus(e.target.value as OrderStatus)} className="h-10 w-auto">
-              {ORDER_STATUSES.map((s) => (
+              {options.map((s) => (
                 <option key={s} value={s}>
                   {humanize(s)}
                 </option>
@@ -75,10 +88,10 @@ export function OrderDesk() {
             </Select>
             <Button
               loading={updateStatus.isPending}
-              disabled={status === order.data.status}
+              disabled={!status}
               onClick={() =>
                 updateStatus.mutate(
-                  { orderId: order.data!.id!, status },
+                  { orderId: order.data!.id!, status: status! },
                   {
                     onSuccess: () => {
                       toast.success(`Order moved to ${humanize(status)}`);

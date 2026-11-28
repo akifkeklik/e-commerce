@@ -42,6 +42,36 @@ class RateLimitFilterTest {
         assertThat(buckets).hasSize(1);
     }
 
+    @Test
+    void onlyATrustedProxyCanNameTheVisitor() throws Exception {
+        RateLimitFilter filter = new RateLimitFilter();
+        ReflectionTestUtils.setField(filter, "enabled", true);
+        ReflectionTestUtils.setField(filter, "capacity", 1);
+        ReflectionTestUtils.setField(filter, "refillTokens", 1);
+        ReflectionTestUtils.setField(filter, "refillDuration", 3600);
+        ReflectionTestUtils.setField(filter, "maxClients", 10);
+        ReflectionTestUtils.setField(filter, "idleTimeoutSeconds", 900L);
+        ReflectionTestUtils.setField(filter, "proxySecret", "s3cret");
+
+        // Two visitors behind one proxy each get their own bucket.
+        assertThat(send(filter, "s3cret", "198.51.100.1")).isEqualTo(200);
+        assertThat(send(filter, "s3cret", "198.51.100.2")).isEqualTo(200);
+        assertThat(send(filter, "s3cret", "198.51.100.1")).isEqualTo(429);
+
+        // Without the secret the header is ignored: inventing addresses does not dodge the limit.
+        assertThat(send(filter, "wrong", "203.0.113.1")).isEqualTo(200);
+        assertThat(send(filter, "wrong", "203.0.113.2")).isEqualTo(429);
+    }
+
+    private int send(RateLimitFilter filter, String secret, String clientIp) throws Exception {
+        MockHttpServletRequest request = requestFrom("192.0.2.50");
+        request.addHeader("X-Proxy-Secret", secret);
+        request.addHeader("X-Client-IP", clientIp);
+        MockHttpServletResponse response = new MockHttpServletResponse();
+        filter.doFilter(request, response, (req, res) -> { });
+        return response.getStatus();
+    }
+
     private MockHttpServletRequest requestFrom(String remoteAddress) {
         MockHttpServletRequest request = new MockHttpServletRequest();
         request.setRemoteAddr(remoteAddress);

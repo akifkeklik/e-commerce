@@ -4,6 +4,7 @@ import { type NextRequest, NextResponse } from "next/server";
 import { REFRESH_COOKIE, accessToken, refreshSession, writeUser } from "@/features/auth/server/session";
 import { CATALOG_TAG } from "@/features/catalog/server/tags";
 import { backendFetch } from "@/shared/api/server/backend";
+import { clientIpHeaders } from "@/shared/api/server/client-ip";
 import { isSameOrigin } from "@/shared/api/server/same-origin";
 import type { SessionUser } from "@/shared/api/types";
 
@@ -39,8 +40,9 @@ async function handle(request: NextRequest, { params }: Context) {
     const contentType = request.headers.get("content-type");
     if (contentType) headers["Content-Type"] = contentType;
     if (token) headers.Authorization = `Bearer ${token}`;
-    const forwardedFor = request.headers.get("x-forwarded-for");
-    if (forwardedFor) headers["X-Forwarded-For"] = forwardedFor;
+    const idempotencyKey = request.headers.get("idempotency-key");
+    if (idempotencyKey) headers["Idempotency-Key"] = idempotencyKey;
+    Object.assign(headers, clientIpHeaders(request));
     return backendFetch(`/${resource}${request.nextUrl.search}`, {
       method: request.method,
       headers,

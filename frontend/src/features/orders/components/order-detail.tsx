@@ -157,7 +157,7 @@ function PayPanel({ order }: { order: Order }) {
         <div className="flex-1">
           <h2 className="font-semibold">{failed ? "Your payment didn't go through" : "Awaiting payment"}</h2>
           <p className="mt-1 text-sm text-muted">
-            Your items stay reserved while the order is pending. Try again with another test card.
+            Your items are reserved for 30 minutes; an unpaid order is then cancelled automatically.
           </p>
           <div className="mt-4 flex flex-wrap gap-3">
             <Select value={token} onChange={(e) => setToken(e.target.value as PaymentScenario)} className="h-10 w-auto rounded-full">
