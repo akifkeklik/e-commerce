@@ -7,8 +7,8 @@ payments with refunds and moderated reviews — designed and tested as one produ
 
 **[Live API docs (Swagger UI)](https://ecommerce-backend-api-rxk3.onrender.com/swagger-ui.html)** · live storefront on Vercel: coming with the first deploy
 
-[![Backend CI](https://github.com/akifkeklik/ecommerce-backend/actions/workflows/backend.yml/badge.svg)](https://github.com/akifkeklik/ecommerce-backend/actions/workflows/backend.yml)
-[![Frontend CI](https://github.com/akifkeklik/ecommerce-backend/actions/workflows/frontend.yml/badge.svg)](https://github.com/akifkeklik/ecommerce-backend/actions/workflows/frontend.yml)
+[![Backend CI](https://github.com/akifkeklik/e-commerce/actions/workflows/backend.yml/badge.svg)](https://github.com/akifkeklik/e-commerce/actions/workflows/backend.yml)
+[![Frontend CI](https://github.com/akifkeklik/e-commerce/actions/workflows/frontend.yml/badge.svg)](https://github.com/akifkeklik/e-commerce/actions/workflows/frontend.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 ![Next.js](https://img.shields.io/badge/Next.js-16-000000?logo=nextdotjs&logoColor=white)
 ![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178C6?logo=typescript&logoColor=white)
