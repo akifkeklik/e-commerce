@@ -118,6 +118,8 @@ logging:
   file:
     name: logs/ecommerce.log
 rate-limit:
+  # Set the same value on the storefront (PROXY_SECRET) so each visitor gets their own limit.
+  proxy-secret: ${PROXY_SECRET:}
   enabled: true
   capacity: 100
   refill-tokens: 100

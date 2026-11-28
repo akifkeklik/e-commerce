@@ -85,8 +85,14 @@ flowchart LR
 1. A new order is created as **Pending**, with shipping and billing addresses (billing defaults to shipping).
 2. Each product is loaded **with a row lock**; if too little is available the whole order fails, otherwise the
    quantity is **reserved**.
-3. A discount code is validated and its use recorded **in the same transaction**: a rejected code fails the order.
-4. Totals are `subtotal + shipping + tax − discount`.
+3. An `Idempotency-Key` makes a retried checkout return the first order instead of creating a second one.
+4. A discount code is validated and its use recorded **in the same transaction**: a rejected code fails the order.
+5. Totals are `subtotal + shipping + tax − discount`.
+
+**Expiry**
+
+An order not paid within 30 minutes is cancelled by a scheduled job, which releases its stock and discount use.
+On the free demo the job only runs while the API is awake.
 
 **Payment**
 1. The customer pays the pending order with a provider token; the **order row is locked**.
@@ -143,7 +149,7 @@ Demo shopper: `demo` / `Demo1234!` (also one click on the sign-in page).
 
 | Suite | Count | What it covers |
 |---|---|---|
-| Backend (`cd backend && mvn test`) | 68 | End-to-end checkout over HTTP (discounts, declined then approved payment, no double charge, refund on cancel), migrations and the demo catalogue on real PostgreSQL via Testcontainers, the Render blueprint, the OpenAPI contract, catalogue sorting, domain rules. |
+| Backend (`cd backend && mvn test`) | 75 | End-to-end checkout over HTTP (discounts, declined then approved payment, no double charge, refund on cancel), migrations and the demo catalogue on real PostgreSQL via Testcontainers, the Render blueprint, the OpenAPI contract, catalogue sorting, concurrency on real PostgreSQL (last unit, last discount use, parallel payments, duplicate checkout, lock ordering), order expiry, domain rules. |
 | Frontend (`cd frontend && npm test`) | 35 | Session cookies (httpOnly, expiry, tampering), the same-origin guard, safe post-login redirects, URL state of the shop, API error messages, formatting. |
 
 CI also type-checks, lints and builds the storefront with the API unreachable, which is what a deploy must survive
@@ -177,8 +183,8 @@ Each now has a regression test.
 - Payments use the simulated provider; there is no live Stripe or iyzico integration.
 - No image upload yet: products created in the admin show a monogram until an image is added to the database.
 - Shipping has a model but no carrier integration; admins move orders through shipped and delivered.
-- Rate limiting is per instance and keyed by the caller's address; behind the storefront's proxy that is the
-  proxy's address, so it protects the API rather than throttling individual shoppers.
+- Rate limiting is in memory, per instance. It is per visitor only when `PROXY_SECRET` has the same value on the
+  storefront and the API; otherwise all storefront traffic shares one limit.
 - Known issue: product pages served from the cache log a React hydration error (#418) in the browser console; the
   page recovers by rendering on the client and every flow works.
 

@@ -35,6 +35,9 @@ services:
       # Random 256-bit, Base64-encoded signing key, created once by Render.
       - key: JWT_SECRET
         generateValue: true
+      # Same value as PROXY_SECRET on Vercel: lets the API rate-limit each storefront visitor separately.
+      - key: PROXY_SECRET
+        sync: false
       - key: PAYMENT_PROVIDER
         value: simulated
       # The storefront calls the API server-side through its own /api proxy, so browsers never make

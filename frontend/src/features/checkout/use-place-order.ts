@@ -1,12 +1,12 @@
 "use client";
 
 import { useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useCreateOrder, usePayOrder } from "@/features/orders/hooks";
 import { api } from "@/shared/api/client";
 import { ApiError } from "@/shared/api/errors";
 import { queryKeys } from "@/shared/api/query-keys";
-import type { CartItem, Order } from "@/shared/api/types";
+import type { CartItem, CreateOrderRequest, Order } from "@/shared/api/types";
 import type { CheckoutValues } from "./schema";
 
 type Step = "idle" | "ordering" | "paying";
@@ -22,18 +22,24 @@ export function usePlaceOrder() {
   const createOrder = useCreateOrder();
   const payOrder = usePayOrder();
   const queryClient = useQueryClient();
+  // One key per distinct checkout: retrying after a dropped connection returns the same order.
+  const attempt = useRef<{ body: string; key: string } | null>(null);
 
   async function placeOrder(items: CartItem[], values: CheckoutValues): Promise<PlaceOrderResult> {
     setStep("ordering");
     try {
-      const order = await createOrder.mutateAsync({
+      const body: CreateOrderRequest = {
         items: items.map((i) => ({ productId: i.productId!, quantity: i.quantity! })),
         shippingAddress: values.address,
         discountCode: values.discountCode || undefined,
         notes: values.notes || undefined,
         shippingMethod: "STANDARD",
         paymentMethod: "CREDIT_CARD",
-      });
+      };
+      const serialized = JSON.stringify(body);
+      if (attempt.current?.body !== serialized) attempt.current = { body: serialized, key: crypto.randomUUID() };
+      const order = await createOrder.mutateAsync({ body, idempotencyKey: attempt.current.key });
+      attempt.current = null;
 
       await api.DELETE("/api/v1/cart").catch(() => undefined);
       queryClient.setQueryData(queryKeys.cart, (cart: object | undefined) =>

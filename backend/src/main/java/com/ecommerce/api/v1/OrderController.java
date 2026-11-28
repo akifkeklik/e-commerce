@@ -1,5 +1,6 @@
 package com.ecommerce.api.v1;
 
+import org.springframework.dao.DataIntegrityViolationException;
 import com.ecommerce.application.dto.common.PagedResponse;
 import com.ecommerce.application.dto.order.CreateOrderRequest;
 import com.ecommerce.application.dto.order.OrderDto;
@@ -43,9 +44,19 @@ public class OrderController {
     @Operation(summary = "Create a new order")
     public ResponseEntity<OrderDto> createOrder(
             @Valid @RequestBody CreateOrderRequest request,
-            @AuthenticationPrincipal User user) {
+            @AuthenticationPrincipal User user,
+            @RequestHeader(name = "Idempotency-Key", required = false) String idempotencyKey) {
 
-        OrderDto order = orderService.createOrder(user, request);
+        OrderDto order;
+        try {
+            order = orderService.createOrder(user, request, idempotencyKey);
+        } catch (DataIntegrityViolationException e) {
+            // Two identical requests raced: the other one created the order.
+            if (idempotencyKey == null) {
+                throw e;
+            }
+            order = orderService.findByIdempotencyKey(user, request, idempotencyKey).orElseThrow(() -> e);
+        }
         return ResponseEntity.status(HttpStatus.CREATED).body(order);
     }
 

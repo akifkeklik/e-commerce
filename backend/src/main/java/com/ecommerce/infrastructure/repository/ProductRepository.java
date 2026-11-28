@@ -29,6 +29,11 @@ public interface ProductRepository extends JpaRepository<Product, UUID>, JpaSpec
     @Query("SELECT p FROM Product p WHERE p.id = :id AND p.status = 'ACTIVE' AND p.deleted = false")
     Optional<Product> findActiveById(@Param("id") UUID id);
 
+    /** Locks a product in any state, for releasing or restoring stock. */
+    @Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT p FROM Product p WHERE p.id = :id")
+    Optional<Product> findByIdForUpdate(@Param("id") UUID id);
+
     /** Locks the product row while an order reserves stock to prevent overselling. */
     @Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
     @Query("SELECT p FROM Product p WHERE p.id = :id AND p.status = 'ACTIVE' AND p.deleted = false")

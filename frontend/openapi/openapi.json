@@ -2,16 +2,14 @@
   "openapi": "3.1.0",
   "info": {
     "title": "E-Commerce API",
-    "description": "Professional E-Commerce Backend API with Spring Boot",
-    "termsOfService": "https://example.com/terms",
+    "description": "Orders with row-locked stock, discount codes, payments with refunds and moderated reviews. Register, log in, then use Authorize with the access token.",
     "contact": {
-      "name": "E-Commerce Support",
-      "url": "https://ecommerce.com",
-      "email": "support@ecommerce.com"
+      "name": "Source code and documentation",
+      "url": "https://github.com/akifkeklik/ecommerce-backend"
     },
     "license": {
       "name": "MIT License",
-      "url": "https://opensource.org/licenses/MIT"
+      "url": "https://github.com/akifkeklik/ecommerce-backend/blob/main/LICENSE"
     },
     "version": "1.0.0"
   },
@@ -472,6 +470,16 @@
         ],
         "summary": "Create a new order",
         "operationId": "createOrder",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "requestBody": {
           "content": {
             "application/json": {
