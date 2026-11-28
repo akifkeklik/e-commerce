@@ -21,7 +21,7 @@ defaults:
 
 jobs:
   test:
-    name: Maven tests and container build
+    name: Maven Tests and Container Build
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
