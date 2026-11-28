@@ -2,6 +2,7 @@ import { cookies } from "next/headers";
 import { type NextRequest, NextResponse } from "next/server";
 import { writeSession } from "@/features/auth/server/session";
 import { backendFetch } from "@/shared/api/server/backend";
+import { clientIpHeaders } from "@/shared/api/server/client-ip";
 import { isSameOrigin } from "@/shared/api/server/same-origin";
 import type { AuthResponse } from "@/shared/api/types";
 
@@ -24,7 +25,7 @@ export async function POST(request: NextRequest, { params }: RouteContext<"/api/
   try {
     upstream = await backendFetch(endpoint, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: { "Content-Type": "application/json", ...clientIpHeaders(request) },
       body: await request.text(),
       cache: "no-store",
     });

@@ -61,7 +61,7 @@ class OrderCancellationTest {
         order.setUser(customer);
         order.setTotal(new BigDecimal("80.00"));
         order.setStatus(OrderStatus.CONFIRMED);
-        when(orderRepository.findById(order.getId())).thenReturn(Optional.of(order));
+        when(orderRepository.findByIdForUpdate(order.getId())).thenReturn(Optional.of(order));
         lenient().when(orderRepository.save(any(Order.class))).thenAnswer(inv -> inv.getArgument(0));
     }
 

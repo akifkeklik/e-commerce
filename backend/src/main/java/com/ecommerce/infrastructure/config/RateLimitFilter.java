@@ -18,6 +18,8 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
 
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
 import java.time.Duration;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
@@ -54,6 +56,13 @@ public class RateLimitFilter implements Filter {
     @Value("${rate-limit.idle-timeout-seconds:900}")
     private long idleTimeoutSeconds;
 
+    /**
+     * Shared with the storefront's server. Only a request carrying it may name the visitor's address;
+     * empty (the default) means no caller is trusted.
+     */
+    @Value("${rate-limit.proxy-secret:}")
+    private String proxySecret = "";
+
     private final Map<String, BucketEntry> buckets = new ConcurrentHashMap<>();
     private final Object registryLock = new Object();
     private volatile long lastCleanupAt;
@@ -68,7 +77,7 @@ public class RateLimitFilter implements Filter {
 
         HttpServletRequest httpRequest = (HttpServletRequest) request;
         HttpServletResponse httpResponse = (HttpServletResponse) response;
-        BucketEntry entry = getOrCreateBucket(httpRequest.getRemoteAddr());
+        BucketEntry entry = getOrCreateBucket(clientId(httpRequest));
 
         if (entry == null || !entry.bucket.tryConsume(1)) {
             log.warn("Rate limit exceeded or client registry is full");
@@ -84,6 +93,22 @@ public class RateLimitFilter implements Filter {
         httpResponse.setHeader("X-Rate-Limit-Remaining",
                 String.valueOf(entry.bucket.getAvailableTokens()));
         chain.doFilter(request, response);
+    }
+
+    /**
+     * Behind the storefront's proxy every visitor arrives from the proxy's address. A trusted proxy
+     * passes the real one; anyone else's header is ignored, so it cannot be used to dodge the limit.
+     */
+    private String clientId(HttpServletRequest request) {
+        String secret = request.getHeader("X-Proxy-Secret");
+        String forwarded = request.getHeader("X-Client-IP");
+        if (proxySecret != null && !proxySecret.isBlank() && secret != null && forwarded != null
+                && !forwarded.isBlank() && forwarded.length() <= 45
+                && MessageDigest.isEqual(proxySecret.getBytes(StandardCharsets.UTF_8),
+                        secret.getBytes(StandardCharsets.UTF_8))) {
+            return "client:" + forwarded.trim();
+        }
+        return request.getRemoteAddr();
     }
 
     private BucketEntry getOrCreateBucket(String clientId) {

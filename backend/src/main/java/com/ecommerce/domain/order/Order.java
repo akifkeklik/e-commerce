@@ -103,6 +103,14 @@ public class Order extends BaseEntity {
     @Column(name = "customer_notes", columnDefinition = "TEXT")
     private String customerNotes;
 
+    /** The client's Idempotency-Key, so a retried checkout returns this order instead of a second one. */
+    @Column(name = "idempotency_key", length = 80)
+    private String idempotencyKey;
+
+    /** SHA-256 of the request that used the key. */
+    @Column(name = "request_hash", length = 64)
+    private String requestHash;
+
     @Column(name = "cancelled_at")
     private LocalDateTime cancelledAt;
 
@@ -249,6 +257,19 @@ public class Order extends BaseEntity {
 
     public void setShipment(Shipment shipment) {
         this.shipment = shipment;
+    }
+
+    public String getIdempotencyKey() {
+        return idempotencyKey;
+    }
+
+    public String getRequestHash() {
+        return requestHash;
+    }
+
+    public void setIdempotency(String key, String requestHash) {
+        this.idempotencyKey = key;
+        this.requestHash = requestHash;
     }
 
     public String getNotes() {

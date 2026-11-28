@@ -29,7 +29,9 @@ function useOrderMutation<TVariables, TResult>(mutationFn: (variables: TVariable
 }
 
 export function useCreateOrder() {
-  return useOrderMutation((body: CreateOrderRequest) => unwrap<Order>(api.POST("/api/v1/orders", { body })));
+  return useOrderMutation(({ body, idempotencyKey }: { body: CreateOrderRequest; idempotencyKey: string }) =>
+    unwrap<Order>(api.POST("/api/v1/orders", { body, params: { header: { "Idempotency-Key": idempotencyKey } } })),
+  );
 }
 
 export function usePayOrder() {
