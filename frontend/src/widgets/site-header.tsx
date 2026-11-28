@@ -11,7 +11,9 @@ export function SiteHeader() {
   return (
     <header className="sticky top-0 z-40 border-b bg-background/80 backdrop-blur-xl supports-[backdrop-filter]:bg-background/70">
       <Container className="flex h-16 items-center gap-4">
-        <Link href="/" className="font-display text-2xl tracking-tight" aria-label={`${site.name} home`}>
+        <Link href="/" className="flex items-center gap-2.5 font-display text-2xl tracking-tight" aria-label={`${site.name} home`}>
+          {/* eslint-disable-next-line @next/next/no-img-element -- a tiny static SVG needs no optimisation */}
+          <img src="/icon.svg" alt="" width={32} height={32} className="size-8" />
           {site.name}
         </Link>
         <MainNav />
