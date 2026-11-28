@@ -1,3 +1,5 @@
+# The whole store on one machine: `docker compose up --build`, then open http://localhost:3000.
+# Storefront (Next.js) -> API (Spring Boot) -> PostgreSQL, with Redis and a mail catcher.
 services:
   postgres:
     image: postgres:16-alpine
@@ -43,11 +45,11 @@ services:
     networks:
       - ecommerce-network
 
-  app:
+  api:
     build:
-      context: .
+      context: ./backend
       dockerfile: Dockerfile
-    container_name: ecommerce-backend
+    container_name: ecommerce-api
     depends_on:
       postgres:
         condition: service_healthy
@@ -66,6 +68,9 @@ services:
       MAIL_PORT: 1025
       JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in your environment or .env file}
       CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-http://localhost:3000,http://localhost:8080}
+      # Schema plus the demo catalogue the storefront shows.
+      SPRING_FLYWAY_LOCATIONS: classpath:db/migration,classpath:db/demo
+      DEMO_ADMIN_PASSWORD_HASH: ${DEMO_ADMIN_PASSWORD_HASH:-}
     ports:
       - "8080:8080"
     volumes:
@@ -77,6 +82,27 @@ services:
       timeout: 10s
       retries: 3
       start_period: 60s
+    networks:
+      - ecommerce-network
+
+  web:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+      args:
+        # The build prerenders catalogue pages, so it reads the API published on the host.
+        API_URL: http://host.docker.internal:8080
+    container_name: ecommerce-web
+    depends_on:
+      api:
+        condition: service_healthy
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    environment:
+      API_URL: http://api:8080
+      NEXT_PUBLIC_SITE_URL: http://localhost:3000
+    ports:
+      - "3000:3000"
     networks:
       - ecommerce-network
 

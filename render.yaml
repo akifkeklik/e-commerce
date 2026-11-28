@@ -5,6 +5,14 @@ services:
   - type: web
     name: ecommerce-backend-api
     runtime: docker
+    # Monorepo: the API lives in backend/. Paths below are relative to rootDir.
+    rootDir: backend
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    # Only API changes redeploy it; frontend-only commits are built by Vercel.
+    buildFilter:
+      paths:
+        - backend/**
     plan: free
     region: frankfurt
     healthCheckPath: /actuator/health
@@ -29,8 +37,16 @@ services:
         generateValue: true
       - key: PAYMENT_PROVIDER
         value: simulated
+      # The storefront calls the API server-side through its own /api proxy, so browsers never make
+      # cross-origin requests to it. Swagger UI is same-origin.
       - key: CORS_ALLOWED_ORIGINS
         value: https://ecommerce-backend-api-rxk3.onrender.com
+      # Schema plus the demo catalogue (db/demo is idempotent and never overwrites app changes).
+      - key: SPRING_FLYWAY_LOCATIONS
+        value: classpath:db/migration,classpath:db/demo
+      # Optional BCrypt hash; when set, db/demo creates the 'admin' account. Never committed.
+      - key: DEMO_ADMIN_PASSWORD_HASH
+        sync: false
       # The demo has no Redis or SMTP server: the app falls back to an in-memory cache and logs
       # e-mails it cannot send, so those two must not mark the service unhealthy.
       - key: REDIS_HOST
@@ -43,7 +59,7 @@ services:
         value: "false"
       - key: MANAGEMENT_HEALTH_MAIL_ENABLED
         value: "false"
-      # Swagger UI is the demo's front end. springdoc reads these through property conditions
+      # Swagger UI documents the API next to the storefront. springdoc reads these through property conditions
       # (SPRINGDOC_API_DOCS_ENABLED form) and configuration binding (SPRINGDOC_APIDOCS_ENABLED form),
       # so both spellings are set; RenderBlueprintStartupTest checks Swagger is actually served.
       - key: SPRINGDOC_API_DOCS_ENABLED

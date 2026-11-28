@@ -1,214 +1,186 @@
 <div align="center">
 
-# E-Commerce Backend — Orders, Stock, Discounts & Payments API
+# Mercato — full-stack e-commerce
 
-**A Spring Boot REST API for an online shop: catalogue, cart, discount codes, orders, payments with refunds and moderated reviews.**
+**A Next.js storefront on a Spring Boot API: catalogue, cart, discount codes, orders with row-locked stock,
+payments with refunds and moderated reviews — designed and tested as one product.**
 
-**[Live API docs (Swagger UI)](https://ecommerce-backend-api-rxk3.onrender.com/swagger-ui.html)**
+**[Live API docs (Swagger UI)](https://ecommerce-backend-api-rxk3.onrender.com/swagger-ui.html)** · live storefront on Vercel: coming with the first deploy
 
-[![Java CI](https://github.com/akifkeklik/ecommerce-backend/actions/workflows/java-ci.yml/badge.svg)](https://github.com/akifkeklik/ecommerce-backend/actions/workflows/java-ci.yml)
+[![Backend CI](https://github.com/akifkeklik/ecommerce-backend/actions/workflows/backend.yml/badge.svg)](https://github.com/akifkeklik/ecommerce-backend/actions/workflows/backend.yml)
+[![Frontend CI](https://github.com/akifkeklik/ecommerce-backend/actions/workflows/frontend.yml/badge.svg)](https://github.com/akifkeklik/ecommerce-backend/actions/workflows/frontend.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
+![Next.js](https://img.shields.io/badge/Next.js-16-000000?logo=nextdotjs&logoColor=white)
+![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178C6?logo=typescript&logoColor=white)
 ![Java](https://img.shields.io/badge/Java-17-ED8B00?logo=openjdk&logoColor=white)
 ![Spring Boot](https://img.shields.io/badge/Spring%20Boot-3.5-6DB33F?logo=spring-boot&logoColor=white)
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-16-4169E1?logo=postgresql&logoColor=white)
 
-<img src="docs/screenshots/swagger-ui.png" alt="Swagger UI of the E-Commerce API with authentication, category and order endpoints" width="100%" />
-
-<sub>Interactive API documentation (Swagger UI). Register, log in, click <b>Authorize</b> with the access token and try every endpoint.</sub>
+<img src="docs/screenshots/home.jpg" alt="Mercato home page" width="880">
 
 </div>
 
-> **Project:** E-Commerce Backend, a REST API portfolio project
-> **Developer:** [Akif Keklik](https://github.com/akifkeklik)
-> **Live API docs:** https://ecommerce-backend-api-rxk3.onrender.com/swagger-ui.html
-> **Repo:** https://github.com/akifkeklik/ecommerce-backend
+The interesting part is not the CRUD but what happens when money and stock are involved: two customers buying the
+last item, a discount code with one use left, a payment that is declined and retried, an order cancelled after it
+was paid. Each of these has a rule in the API, a screen in the storefront, and a test.
 
-E-Commerce Backend is a **Spring Boot 3.5** API on **PostgreSQL** with **Flyway** migrations. The interesting part is not the CRUD but what happens when money and stock are involved: two customers buying the **last item**, a **discount code with one use left**, a payment that is **declined and retried**, an order **cancelled after it was paid**. Each of these has a rule in the code, guarded by **row locks** where it matters, and a test that proves it.
+**Try it:** open the storefront, press **Continue with the demo account**, add something to the cart and check out
+with `WELCOME10`. Pick the *declined* test card to see a failed payment, retry it from the order page, then cancel
+the order and watch the payment turn into a refund.
 
----
+## Screenshots
 
-## At a glance
-
-- Auth: **JWT access and refresh tokens** with rotation; a refresh token cannot call the API
-- Orders: stock **reserved under a row lock**, so the last unit cannot be sold twice
-- Discounts: percentage or fixed, validity window, **total and per-customer limits**, product and category scope
-- Payments: **declines return 402 and can be retried**, paying twice never charges twice, cancelling a paid order **refunds** it
-- Reviews: one per customer and product, **admin moderation**, verified-purchase badge
-- Quality: **59 tests**, including every migration on **real PostgreSQL (Testcontainers)**
-
----
-
-## Tech stack
-
-| Area | Technologies |
+| Product | Checkout |
 |---|---|
-| Runtime | Java 17, Spring Boot 3.5, Spring Web, Spring Security, Spring Data JPA |
-| Data | PostgreSQL 16, Flyway, Redis (configuration) |
-| Quality | JUnit 5, Mockito, MockMvc, Testcontainers, JaCoCo, GitHub Actions |
-| Delivery | Docker, Docker Compose, SpringDoc OpenAPI, Render, Neon |
-
----
-
-## Core features
-
-### 1) Authentication
-- Register, login, **refresh-token rotation** and logout.
-- Access and refresh tokens carry different purposes; tokens issued before purpose claims existed are rejected.
-
-### 2) Catalogue
-- Products, categories, search and featured items, with **draft and published** states.
-
-### 3) Cart
-- Customer cart and **guest cart** (per session), merged after login.
-
-### 4) Orders and stock
-- Each product row is **locked while its stock is reserved**.
-- Cancelling releases the reservation or restores sold stock.
-
-### 5) Discount codes
-- Percentage and fixed amount; validity window, total and per-customer limits, **first-order codes**, minimum amount, product and category scope.
-- The code row is **locked at checkout**; cancelling gives the use back.
-
-### 6) Payments and refunds
-- `POST /api/v1/orders/{id}/payments` charges a pending order and confirms it.
-- Declined → **402**, retry allowed on the same payment row. Paying again returns the same payment, never a second charge.
-- Cancelling a paid order refunds it; **a refused refund rolls the cancellation back**.
-
-### 7) Reviews
-- One review per customer and product, shown **after admin approval**.
-- "Verified purchase" from delivered orders, and one helpful vote per reader.
-
----
+| <img src="docs/screenshots/product.jpg" alt="Product page" width="430"> | <img src="docs/screenshots/checkout.jpg" alt="Checkout with simulated test cards" width="430"> |
+| **Order confirmation** | **Store admin** |
+| <img src="docs/screenshots/order.jpg" alt="Order page with progress and payment" width="430"> | <img src="docs/screenshots/admin.jpg" alt="Admin back office" width="430"> |
+| **Dark mode** | **Shop** |
+| <img src="docs/screenshots/product-dark.jpg" alt="Product page in dark mode" width="430"> | <img src="docs/screenshots/catalog.jpg" alt="Catalogue with category filter" width="430"> |
 
 ## Architecture
 
 ```mermaid
 flowchart LR
-    C["Client · JWT"] --> API
-    subgraph API["Spring Boot 3.5"]
-        CTRL["REST controllers<br/>/api/v1"] --> SVC["Application services<br/>orders · discounts · payments · reviews"]
-        SVC --> DOM["Domain model<br/>stock, order states, discount rules"]
+    B["Browser"] -->|"pages, /api/v1/*<br/>httpOnly session cookies"| W
+    subgraph W["Next.js 16 on Vercel"]
+        RSC["Server Components<br/>cached catalogue ('use cache')"]
+        BFF["BFF route handlers<br/>/api/session · /api/v1/*"]
+    end
+    RSC -->|"server-side fetch"| API
+    BFF -->|"Bearer JWT, refresh on expiry"| API
+    subgraph API["Spring Boot 3.5 on Render"]
+        CTRL["REST /api/v1"] --> SVC["Services<br/>orders · discounts · payments · reviews"]
         SVC --> PORT["PaymentGateway port"]
     end
-    SVC --> DB[("PostgreSQL<br/>Flyway migrations")]
-    PORT -. default .-> SIM["Simulated provider"]
-    PORT -. later .-> REAL["Stripe / iyzico"]
+    SVC --> DB[("PostgreSQL 16 on Neon<br/>Flyway")]
+    PORT -.-> SIM["Simulated provider"]
 ```
 
-Payment providers sit behind a `PaymentGateway` interface. The default implementation is **simulated**: no money
-moves, and the tokens `tok_decline` and `tok_insufficient_funds` produce declines. A real provider is a new
-implementation selected with `PAYMENT_PROVIDER`; the API only ever receives provider tokens, never card numbers.
+| Decision | Why |
+|---|---|
+| **Backend-for-frontend proxy** | The browser only talks to the storefront's own origin. `/api/v1/*` is forwarded to the API with the access token from an **httpOnly** cookie, so no token is ever readable by JavaScript, and there is no CORS to configure. Expired access tokens are refreshed transparently (the API rotates refresh tokens). Cross-site writes are refused. |
+| **Cached catalogue** | Product and category pages are Server Components with `'use cache'`; they render from Vercel's cache even while the free-tier API sleeps, and catalogue writes made through the BFF revalidate them. A failed read is never cached and shows a "store is waking up" state with a retry. |
+| **One contract** | Frontend types are generated from the API's OpenAPI document (`npm run api:types`). CI fails if the committed types drift from the contract, and a backend test fails if two DTOs collapse into one schema name. |
+| **Server state in one place** | TanStack Query for everything the user changes (cart, orders, reviews, admin), with query keys in one module. No global client store. |
+| **Feature modules** | `src/features/<auth, catalog, cart, checkout, orders, reviews, account, admin>` each own their hooks, components and schemas; `src/shared` holds the API client, design tokens and UI primitives; `src/app` only composes routes. |
 
-### Main packages (`src/main/java/com/ecommerce/`)
-- **`api/v1`**: REST controllers and request/response mapping
-- **`application/service`**: use cases such as `OrderService`, `DiscountService`, payments and reviews
-- **`domain`**: `cart`, `order`, `payment`, `product`, `promotion`, `review`, `shipping`, `user`
-- **`infrastructure`**: repositories, security (JWT, rate limiting), configuration and the simulated payment provider
+## What it does
 
----
+| Area | Storefront | API |
+|---|---|---|
+| **Auth** | Sign in, register, one-click demo account, profile. Route guard for cart, checkout, account and admin. | Register, login, refresh-token rotation, logout. A refresh token cannot call the API. Missing or invalid token → 401, wrong role → 403. |
+| **Catalogue** | Home, category filters, search, sort, pagination, product pages with stock state and ratings. | Products, categories, search; sorting limited to known fields; draft and published states. |
+| **Cart** | Server-side cart with quantity limits from live stock. | One cart per customer (guest carts by session exist in the API). |
+| **Checkout** | Address form validated with the API's rules, discount codes, three simulated test cards. | Stock reserved under a row lock, so the last unit cannot be sold twice. |
+| **Discount codes** | `WELCOME10`, `SAVE25` shown at checkout; errors shown on the field. | Percentage and fixed amount, validity window, usage limits, minimum amount, scope. The code row is locked at checkout. |
+| **Payments** | Pay, see a decline, retry from the order page. | Declined → 402, retry allowed, never charged twice. Cancelling a paid order refunds it. |
+| **Orders** | History, progress tracker, payment details, cancel with refund. | Order states, cancellation that releases stock and gives the discount use back. |
+| **Reviews** | Ratings summary, paginated reviews, helpful votes, write a review. | One per customer and product, shown after approval, one helpful vote per reader. |
+| **Admin** | Create and publish products, set stock, moderate reviews, move orders through fulfilment. | `@PreAuthorize` on every staff endpoint. |
 
 ## How an order works, step by step
 
-### A) Checkout (`OrderService.createOrder`)
+**Checkout** (`OrderService.createOrder`)
 1. A new order is created as **Pending**, with shipping and billing addresses (billing defaults to shipping).
-2. For each item, the product is loaded **with a row lock** (`findActiveByIdForUpdate`).
-3. If the available quantity is too low, the whole order fails with `InsufficientStockException`; otherwise the quantity is **reserved**.
-4. If a discount code is given, it is validated and its use is recorded **in the same transaction**: a rejected code fails the whole order.
-5. Totals are calculated: `subtotal + shipping + tax − discount`, and the order is saved.
+2. Each product is loaded **with a row lock**; if too little is available the whole order fails, otherwise the
+   quantity is **reserved**.
+3. A discount code is validated and its use recorded **in the same transaction**: a rejected code fails the order.
+4. Totals are `subtotal + shipping + tax − discount`.
 
-### B) Payment
+**Payment**
 1. The customer pays the pending order with a provider token; the **order row is locked**.
-2. **Approved:** the payment is saved and the order becomes **Confirmed**.
-3. **Declined:** the failure is saved with the provider's code, the API returns **402**, and the customer can retry on the same payment row.
-4. Paying an already-paid order returns the existing payment.
+2. Approved: the payment is saved and the order becomes **Confirmed**. Declined: the failure is saved with the
+   provider's code, the API returns **402**, and the customer can retry on the same payment row.
+3. Paying an already-paid order returns the existing payment — never a second charge.
 
-### C) Cancellation
-1. Only orders in a cancellable state can be cancelled.
-2. The discount use is **given back** and the stock reservation released (or sold stock restored).
-3. A paid order is **refunded** first; if the provider refuses the refund, the cancellation is rolled back and the order stays as it was.
+**Cancellation**
+1. Only pending, confirmed or processing orders can be cancelled.
+2. The discount use is **given back** and the reservation released (or sold stock restored).
+3. A paid order is **refunded** first; if the provider refuses, the cancellation is rolled back.
 
-Admins then move confirmed orders through shipped and delivered; delivered orders unlock the "verified purchase" badge on reviews.
+Admins then move orders through shipped and delivered; delivered orders unlock "verified purchase" on reviews.
 
----
+## API
 
-## Setup and running
+The API is documented with OpenAPI; Swagger UI's *Try it out* calls the server it is served from.
 
-### Requirements
-- JDK 17
-- Maven
-- Docker
+<img src="docs/screenshots/swagger-ui.png" alt="Swagger UI of the API with authentication, category and order endpoints" width="880">
 
-### Clone
-```bash
-git clone https://github.com/akifkeklik/ecommerce-backend.git
-cd ecommerce-backend
+## Repository
+
+```
+backend/            Spring Boot API (Java 17, Maven)
+frontend/           Next.js storefront (TypeScript, Tailwind CSS 4, TanStack Query)
+docs/screenshots/   README images
+render.yaml         Render blueprint for the API
+docker-compose.yml  The whole stack locally
 ```
 
-### Configure
+## Run locally
+
+**Everything in containers** (Docker only):
+
 ```bash
-cp .env.example .env                      # set JWT_SECRET: openssl rand -base64 32
+cp .env.example .env          # set JWT_SECRET: openssl rand -base64 32
+docker compose up --build     # storefront http://localhost:3000 · API http://localhost:8080
 ```
 
-### Run
+The API loads the demo catalogue on start. For an admin account, put a BCrypt hash in `DEMO_ADMIN_PASSWORD_HASH`
+in `.env` before the first start; the `admin` user is created with that password.
+
+**Developing** (JDK 17, Maven, Node 22):
+
 ```bash
-docker compose up -d postgres redis mailhog
-export JWT_SECRET="$(openssl rand -base64 32)"   # PowerShell: $env:JWT_SECRET = "<value>"
-mvn spring-boot:run -Dspring-boot.run.profiles=dev
+docker compose up -d postgres
+cd backend && mvn spring-boot:run -Dspring-boot.run.profiles=dev     # needs JWT_SECRET in the environment
+cd frontend && npm ci && npm run dev                                 # API_URL defaults to http://localhost:8080
 ```
 
-- API: `http://localhost:8080`
-- Swagger UI: `http://localhost:8080/swagger-ui.html`
-- Health: `http://localhost:8080/actuator/health`
+Demo shopper: `demo` / `Demo1234!` (also one click on the sign-in page).
 
-The whole stack in containers: `docker compose up -d --build` (after setting `JWT_SECRET` in `.env`).
-The Compose credentials are for local development only.
+## Tests
 
-### Test
-```bash
-mvn test
-```
+| Suite | Count | What it covers |
+|---|---|---|
+| Backend (`cd backend && mvn test`) | 68 | End-to-end checkout over HTTP (discounts, declined then approved payment, no double charge, refund on cancel), migrations and the demo catalogue on real PostgreSQL via Testcontainers, the Render blueprint, the OpenAPI contract, catalogue sorting, domain rules. |
+| Frontend (`cd frontend && npm test`) | 35 | Session cookies (httpOnly, expiry, tampering), the same-origin guard, safe post-login redirects, URL state of the shop, API error messages, formatting. |
 
-59 tests run on every pull request:
+CI also type-checks, lints and builds the storefront with the API unreachable, which is what a deploy must survive
+while the free-tier API is asleep.
 
-- **End to end through HTTP** on the real Spring context: an order with a discount code, a second use refused,
-  payment by another customer refused, a declined then approved payment, no double charge, cancellation that
-  refunds and restores stock and the code, then review moderation and helpful votes.
-- **Migrations on real PostgreSQL:** every Flyway migration is applied in a Testcontainers PostgreSQL 16 and the
-  context starts with `ddl-auto=validate`, the same check production runs at start-up.
-- **Unit tests** for discount rules, payments, refunds, order states, product stock, JWT and the rate limiter.
+### Bugs this integration caught
 
----
+Building the storefront against the real API surfaced problems that the API's own tests had missed:
 
-## Live demo
+- Any product with tags returned **500** (a lazy collection was serialized after the transaction closed); the
+  category list failed the same way. The live catalogue was empty, so nobody had seen it.
+- Orders never included their **payment**, so no client could tell a paid order from an unpaid one.
+- Two DTOs named `CategoryDto` and two named `PaymentDto` **collapsed into one OpenAPI schema each**, so the
+  published contract was wrong.
+- Unauthenticated requests returned **403** instead of 401, so a client could not tell "sign in again" from "not
+  allowed".
+- `sortBy` accepted any column name (an unknown one was a 500) and search had no page-size cap.
 
-**[Swagger UI → ecommerce-backend-api-rxk3.onrender.com/swagger-ui.html](https://ecommerce-backend-api-rxk3.onrender.com/swagger-ui.html)**
+Each now has a regression test.
 
-The API runs on Render's free tier from `render.yaml`; the database is PostgreSQL on Neon's free plan, connected over
-SSL (Flyway builds the schema on start).
-The first request after 15 minutes idle wakes the server, which takes about a minute. The catalogue starts empty:
-register, then try the endpoints from Swagger UI. A test (`RenderBlueprintStartupTest`) starts the app with exactly
-this blueprint on PostgreSQL in CI, so a broken deployment setting fails the build, not the deploy.
+## Deployment
 
----
-
-## Design notes
-
-- **Locks where money is involved:** product rows during reservation, the discount row during checkout, the order
-  row during payment.
-- **Failures are recorded, not lost:** a declined payment is saved with the provider's code before the 402 is
-  returned, so it can be retried on the same row.
-- **Rate limiting** is in memory with a client cap and idle eviction. It protects one instance; several instances
-  would need a shared store such as Redis.
-- **Old tokens:** tokens issued before purpose claims existed are rejected; users sign in again once.
+| Part | Where | Notes |
+|---|---|---|
+| Storefront | Vercel | Root directory `frontend`, environment variable `API_URL` = the API's URL. |
+| API | Render (free) | `render.yaml`, `rootDir: backend`; only `backend/**` changes redeploy it. Sleeps after 15 idle minutes. |
+| Database | Neon PostgreSQL (free) | SSL; Flyway applies the schema and the idempotent demo catalogue (`db/demo`). |
 
 ## Limits
 
-- Payments use the simulated provider; there is no live Stripe, iyzico or PayPal integration.
-- Shipping has a model and migration but no carrier integration; admins move orders through shipped and delivered.
-- Free-shipping and buy-X-get-Y codes exist in the model but are rejected at checkout until shipping and bundle
-  pricing exist.
-
-> **Note:** The public demo is for trying the API. Configure secrets, CORS, logging and monitoring before using it for anything real.
+- Payments use the simulated provider; there is no live Stripe or iyzico integration.
+- No image upload yet: products created in the admin show a monogram until an image is added to the database.
+- Shipping has a model but no carrier integration; admins move orders through shipped and delivered.
+- Rate limiting is per instance and keyed by the caller's address; behind the storefront's proxy that is the
+  proxy's address, so it protects the API rather than throttling individual shoppers.
+- Known issue: product pages served from the cache log a React hydration error (#418) in the browser console; the
+  page recovers by rendering on the client and every flow works.
 
 ## License
 
