@@ -5,10 +5,10 @@
 **A Next.js storefront on a Spring Boot API: catalogue, cart, discount codes, orders with row-locked stock,
 payments with refunds and moderated reviews — designed and tested as one product.**
 
-**[Live API docs (Swagger UI)](https://ecommerce-backend-api-rxk3.onrender.com/swagger-ui.html)** · live storefront on Vercel: coming with the first deploy
+**[▶ Live storefront](https://e-commerce-pi-ten-60.vercel.app)** · **[API docs (Swagger UI)](https://ecommerce-backend-api-rxk3.onrender.com/swagger-ui.html)** · demo login: `demo` / `Demo1234!`
 
-[![Backend CI](https://github.com/akifkeklik/ecommerce-backend/actions/workflows/backend.yml/badge.svg)](https://github.com/akifkeklik/ecommerce-backend/actions/workflows/backend.yml)
-[![Frontend CI](https://github.com/akifkeklik/ecommerce-backend/actions/workflows/frontend.yml/badge.svg)](https://github.com/akifkeklik/ecommerce-backend/actions/workflows/frontend.yml)
+[![Backend CI](https://github.com/akifkeklik/e-commerce/actions/workflows/backend.yml/badge.svg)](https://github.com/akifkeklik/e-commerce/actions/workflows/backend.yml)
+[![Frontend CI](https://github.com/akifkeklik/e-commerce/actions/workflows/frontend.yml/badge.svg)](https://github.com/akifkeklik/e-commerce/actions/workflows/frontend.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 ![Next.js](https://img.shields.io/badge/Next.js-16-000000?logo=nextdotjs&logoColor=white)
 ![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178C6?logo=typescript&logoColor=white)
@@ -16,7 +16,7 @@ payments with refunds and moderated reviews — designed and tested as one produ
 ![Spring Boot](https://img.shields.io/badge/Spring%20Boot-3.5-6DB33F?logo=spring-boot&logoColor=white)
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-16-4169E1?logo=postgresql&logoColor=white)
 
-<img src="docs/screenshots/home.jpg" alt="Mercato home page" width="880">
+<a href="https://e-commerce-pi-ten-60.vercel.app"><img src="docs/screenshots/home.jpg" alt="Mercato home page" width="880"></a>
 
 </div>
 
@@ -24,7 +24,7 @@ The interesting part is not the CRUD but what happens when money and stock are i
 last item, a discount code with one use left, a payment that is declined and retried, an order cancelled after it
 was paid. Each of these has a rule in the API, a screen in the storefront, and a test.
 
-**Try it:** open the storefront, press **Continue with the demo account**, add something to the cart and check out
+**Try it:** open the [storefront](https://e-commerce-pi-ten-60.vercel.app), press **Continue with the demo account**, add something to the cart and check out
 with `WELCOME10`. Pick the *declined* test card to see a failed payment, retry it from the order page, then cancel
 the order and watch the payment turn into a refund.
 
