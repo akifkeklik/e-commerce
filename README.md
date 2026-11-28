@@ -79,6 +79,34 @@ flowchart LR
 | **Reviews** | Ratings summary, paginated reviews, helpful votes, write a review. | One per customer and product, shown after approval, one helpful vote per reader. |
 | **Admin** | Create and publish products, set stock, moderate reviews, move orders through fulfilment. | `@PreAuthorize` on every staff endpoint. |
 
+## How an order works, step by step
+
+**Checkout** (`OrderService.createOrder`)
+1. A new order is created as **Pending**, with shipping and billing addresses (billing defaults to shipping).
+2. Each product is loaded **with a row lock**; if too little is available the whole order fails, otherwise the
+   quantity is **reserved**.
+3. A discount code is validated and its use recorded **in the same transaction**: a rejected code fails the order.
+4. Totals are `subtotal + shipping + tax − discount`.
+
+**Payment**
+1. The customer pays the pending order with a provider token; the **order row is locked**.
+2. Approved: the payment is saved and the order becomes **Confirmed**. Declined: the failure is saved with the
+   provider's code, the API returns **402**, and the customer can retry on the same payment row.
+3. Paying an already-paid order returns the existing payment — never a second charge.
+
+**Cancellation**
+1. Only pending, confirmed or processing orders can be cancelled.
+2. The discount use is **given back** and the reservation released (or sold stock restored).
+3. A paid order is **refunded** first; if the provider refuses, the cancellation is rolled back.
+
+Admins then move orders through shipped and delivered; delivered orders unlock "verified purchase" on reviews.
+
+## API
+
+The API is documented with OpenAPI; Swagger UI's *Try it out* calls the server it is served from.
+
+<img src="docs/screenshots/swagger-ui.png" alt="Swagger UI of the API with authentication, category and order endpoints" width="880">
+
 ## Repository
 
 ```
@@ -115,7 +143,7 @@ Demo shopper: `demo` / `Demo1234!` (also one click on the sign-in page).
 
 | Suite | Count | What it covers |
 |---|---|---|
-| Backend (`cd backend && mvn test`) | 66 | End-to-end checkout over HTTP (discounts, declined then approved payment, no double charge, refund on cancel), migrations and the demo catalogue on real PostgreSQL via Testcontainers, the Render blueprint, the OpenAPI contract, catalogue sorting, domain rules. |
+| Backend (`cd backend && mvn test`) | 68 | End-to-end checkout over HTTP (discounts, declined then approved payment, no double charge, refund on cancel), migrations and the demo catalogue on real PostgreSQL via Testcontainers, the Render blueprint, the OpenAPI contract, catalogue sorting, domain rules. |
 | Frontend (`cd frontend && npm test`) | 35 | Session cookies (httpOnly, expiry, tampering), the same-origin guard, safe post-login redirects, URL state of the shop, API error messages, formatting. |
 
 CI also type-checks, lints and builds the storefront with the API unreachable, which is what a deploy must survive
