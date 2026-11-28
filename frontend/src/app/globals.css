@@ -1,0 +1,110 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+/*
+ * Design tokens. Components use only these semantic names (bg-surface, text-muted, …),
+ * so the light and dark themes are defined once, here.
+ */
+:root {
+  --background: oklch(0.985 0.003 85);
+  --surface: oklch(1 0 0);
+  --surface-muted: oklch(0.965 0.005 85);
+  --foreground: oklch(0.2 0.01 60);
+  --muted: oklch(0.5 0.012 60);
+  --border: oklch(0.91 0.006 85);
+  --ring: oklch(0.55 0.09 160);
+  --primary: oklch(0.22 0.012 60);
+  --primary-foreground: oklch(0.985 0.003 85);
+  --accent: oklch(0.52 0.1 160);
+  --accent-foreground: oklch(0.99 0 0);
+  --accent-soft: oklch(0.95 0.03 160);
+  --danger: oklch(0.55 0.2 27);
+  --danger-soft: oklch(0.96 0.03 27);
+  --warning: oklch(0.62 0.13 70);
+  --warning-soft: oklch(0.96 0.05 85);
+  --success: oklch(0.52 0.12 150);
+  --success-soft: oklch(0.95 0.04 150);
+  --star: oklch(0.78 0.15 80);
+}
+
+.dark {
+  --background: oklch(0.16 0.006 60);
+  --surface: oklch(0.2 0.007 60);
+  --surface-muted: oklch(0.24 0.008 60);
+  --foreground: oklch(0.95 0.005 85);
+  --muted: oklch(0.7 0.01 70);
+  --border: oklch(0.3 0.008 60);
+  --ring: oklch(0.7 0.1 160);
+  --primary: oklch(0.95 0.005 85);
+  --primary-foreground: oklch(0.18 0.008 60);
+  --accent: oklch(0.72 0.12 160);
+  --accent-foreground: oklch(0.16 0.01 160);
+  --accent-soft: oklch(0.28 0.04 160);
+  --danger: oklch(0.7 0.17 27);
+  --danger-soft: oklch(0.28 0.06 27);
+  --warning: oklch(0.8 0.13 80);
+  --warning-soft: oklch(0.3 0.05 80);
+  --success: oklch(0.72 0.13 150);
+  --success-soft: oklch(0.27 0.05 150);
+  --star: oklch(0.82 0.14 82);
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-surface: var(--surface);
+  --color-surface-muted: var(--surface-muted);
+  --color-foreground: var(--foreground);
+  --color-muted: var(--muted);
+  --color-border: var(--border);
+  --color-ring: var(--ring);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent-soft: var(--accent-soft);
+  --color-danger: var(--danger);
+  --color-danger-soft: var(--danger-soft);
+  --color-warning: var(--warning);
+  --color-warning-soft: var(--warning-soft);
+  --color-success: var(--success);
+  --color-success-soft: var(--success-soft);
+  --color-star: var(--star);
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+  --font-display: var(--font-display-serif);
+}
+
+@layer base {
+  *,
+  ::before,
+  ::after {
+    border-color: var(--border);
+  }
+  html {
+    -webkit-tap-highlight-color: transparent;
+    scrollbar-gutter: stable;
+  }
+  body {
+    background: var(--background);
+    color: var(--foreground);
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+  :focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+  ::selection {
+    background: var(--accent-soft);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
