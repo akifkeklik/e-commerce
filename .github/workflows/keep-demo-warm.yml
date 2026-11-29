@@ -1,0 +1,40 @@
+name: Keep demo API warm
+
+# The demo API runs on Render's free plan, which sleeps after 15 idle minutes and then needs
+# about a minute to start again: long enough for a visitor to see "the store is waking up".
+# A request every 10 minutes keeps it awake while people are likely to visit (07:00-23:00
+# Istanbul time). Outside that window it sleeps, so the shared 750 free instance hours a month
+# also cover the account's other demo services.
+#
+# /actuator/info is public and does not touch the database, so the free Neon database can
+# still suspend between real visits.
+
+on:
+  schedule:
+    - cron: "*/10 4-19 * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: keep-demo-warm
+  cancel-in-progress: false
+
+jobs:
+  ping:
+    name: Ping demo API
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Request /actuator/info
+        env:
+          API_URL: https://ecommerce-backend-api-rxk3.onrender.com
+        # A cold start answers within ~90 s. A failure is reported as a warning, not a failed
+        # run, so an API outage does not send a failure e-mail every 10 minutes.
+        run: |
+          if curl --fail --silent --show-error --max-time 120 --retry 2 --retry-delay 10 \
+               --output /dev/null --write-out "HTTP %{http_code} in %{time_total}s\n" \
+               "$API_URL/actuator/info"; then
+            exit 0
+          fi
+          echo "::warning title=Demo API unreachable::$API_URL did not answer; the storefront shows its waking-up state."

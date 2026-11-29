@@ -175,7 +175,7 @@ Each now has a regression test.
 | Part | Where | Notes |
 |---|---|---|
 | Storefront | Vercel | Root directory `frontend`, environment variable `API_URL` = the API's URL. |
-| API | Render (free) | `render.yaml`, `rootDir: backend`; only `backend/**` changes redeploy it. Sleeps after 15 idle minutes. |
+| API | Render (free) | `render.yaml`, `rootDir: backend`; only `backend/**` changes redeploy it. Sleeps after 15 idle minutes; a scheduled workflow (`keep-demo-warm.yml`) keeps it awake 07:00–23:00 Istanbul time. |
 | Database | Neon PostgreSQL (free) | SSL; Flyway applies the schema and the idempotent demo catalogue (`db/demo`). |
 
 ## Limits
